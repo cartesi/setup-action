@@ -6,12 +6,12 @@ import {
     EMULATOR_REPO,
     GUEST_TOOLS_REPO,
     KERNEL_IMAGE_NAME,
-    LINUX_IMAGES_PATH,
     LINUX_IMAGE_REPO,
+    LINUX_IMAGES_PATH,
     ROOTFS_ASSET,
     ROOTFS_IMAGE_NAME,
 } from "./constants.js";
-import { type GitHubClient, findAsset } from "./github.js";
+import { findAsset, type GitHubClient } from "./github.js";
 import { runPrivileged } from "./system.js";
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Release, findAsset, versionFromTag } from "../src/github.js";
+import { findAsset, type Release, versionFromTag } from "../src/github.js";
 
 const release: Release = {
     tag_name: "v0.21.0",
