@@ -129,6 +129,8 @@ npm run all     # format, typecheck, test and bundle
 `dist/index.js` is the bundle the runner executes and is committed to the repository. Rebuild it
 with `npm run build` and commit the result; CI fails when it is out of date.
 
+See [RELEASING.md](RELEASING.md) for how versions are tagged and published.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
