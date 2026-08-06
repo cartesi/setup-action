@@ -23222,6 +23222,8 @@ var GUEST_TOOLS_REPO = { owner: "cartesi", repo: "machine-guest-tools" };
 var HOMEBREW_TAP = "cartesi/tap";
 var HOMEBREW_FORMULA_FULL = "cartesi/tap/cartesi-machine";
 var HOMEBREW_FORMULA_EMULATOR = "cartesi/tap/cartesi-machine-emulator";
+var HOMEBREW_FORMULA_KERNEL_IMAGE = "cartesi/tap/cartesi-machine-linux-image";
+var HOMEBREW_FORMULA_ROOTFS_IMAGE = "cartesi/tap/cartesi-machine-rootfs-image";
 var CLI_PACKAGE = "@cartesi/cli";
 var NPM_REGISTRY = "https://registry.npmjs.org";
 var CLI_TOOL_NAME = "cartesi-cli";
@@ -23642,6 +23644,17 @@ async function installLinux(gh, platform2, options) {
 async function brewPrefix() {
   return output("brew", ["--prefix"]);
 }
+async function trustFormula(formula, env) {
+  const exitCode = await exec("brew", ["trust", "--formula", formula], {
+    env,
+    ignoreReturnCode: true
+  });
+  if (exitCode !== 0) {
+    debug(
+      `'brew trust --formula ${formula}' exited with ${exitCode}; assuming this Homebrew does not require tap trust`
+    );
+  }
+}
 async function installDarwin(platform2, options) {
   if (platform2.arch === "amd64") {
     warning(
@@ -23652,6 +23665,15 @@ async function installDarwin(platform2, options) {
   info(`installing Cartesi Machine emulator from Homebrew formula ${formula}`);
   const env = { ...process.env, ...BREW_ENV };
   await exec("brew", ["tap", HOMEBREW_TAP], { env });
+  const formulae = options.images ? [
+    HOMEBREW_FORMULA_FULL,
+    HOMEBREW_FORMULA_EMULATOR,
+    HOMEBREW_FORMULA_KERNEL_IMAGE,
+    HOMEBREW_FORMULA_ROOTFS_IMAGE
+  ] : [HOMEBREW_FORMULA_EMULATOR];
+  for (const trusted of formulae) {
+    await trustFormula(trusted, env);
+  }
   await exec("brew", ["install", formula], { env });
   const version = await installedVersion();
   if (!version) {

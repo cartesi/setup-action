@@ -6,6 +6,8 @@ import {
     EMULATOR_REPO,
     HOMEBREW_FORMULA_EMULATOR,
     HOMEBREW_FORMULA_FULL,
+    HOMEBREW_FORMULA_KERNEL_IMAGE,
+    HOMEBREW_FORMULA_ROOTFS_IMAGE,
     HOMEBREW_TAP,
     LATEST,
     LINUX_IMAGES_PATH,
@@ -91,6 +93,30 @@ async function brewPrefix(): Promise<string> {
     return output("brew", ["--prefix"]);
 }
 
+/**
+ * Marks a single formula of the tap as trusted.
+ *
+ * Homebrew refuses to load formulae from third-party taps until they are
+ * trusted, and naming one on the install command line only covers that formula,
+ * not the tap formulae it depends on. Trust is granted per formula rather than
+ * for the whole tap, so it does not extend to formulae the tap may add later.
+ *
+ * Homebrew versions without the trust concept fail this command, which is
+ * harmless: `brew install` stays the real gate either way.
+ */
+async function trustFormula(formula: string, env: Record<string, string>): Promise<void> {
+    const exitCode = await exec.exec("brew", ["trust", "--formula", formula], {
+        env,
+        ignoreReturnCode: true,
+    });
+    if (exitCode !== 0) {
+        core.debug(
+            `'brew trust --formula ${formula}' exited with ${exitCode}; ` +
+                "assuming this Homebrew does not require tap trust",
+        );
+    }
+}
+
 async function installDarwin(
     platform: Platform,
     options: MachineOptions,
@@ -107,6 +133,21 @@ async function installDarwin(
 
     const env = { ...process.env, ...BREW_ENV } as Record<string, string>;
     await exec.exec("brew", ["tap", HOMEBREW_TAP], { env });
+
+    // `cartesi-machine` is a metapackage, so trusting it alone is not enough:
+    // Homebrew refuses to load the tap formulae it depends on.
+    const formulae = options.images
+        ? [
+              HOMEBREW_FORMULA_FULL,
+              HOMEBREW_FORMULA_EMULATOR,
+              HOMEBREW_FORMULA_KERNEL_IMAGE,
+              HOMEBREW_FORMULA_ROOTFS_IMAGE,
+          ]
+        : [HOMEBREW_FORMULA_EMULATOR];
+    for (const trusted of formulae) {
+        await trustFormula(trusted, env);
+    }
+
     await exec.exec("brew", ["install", formula], { env });
 
     const version = await installedVersion();

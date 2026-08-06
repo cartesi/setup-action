@@ -23,6 +23,9 @@ every job that uses it. The design keeps that surface small:
   matched against strict patterns before they reach a URL, a filesystem path or a command line.
   Subprocesses are spawned with argument arrays, never through a shell, so input cannot be
   interpreted as shell syntax.
+- **Narrow Homebrew trust.** Homebrew requires third-party tap formulae to be trusted before it will
+  load them. The action trusts the individual `cartesi/tap` formulae it installs rather than running
+  `brew trust cartesi/tap`, so trust does not extend to formulae the tap may add in the future.
 - **No lifecycle scripts.** The Cartesi CLI is installed with `npm install --ignore-scripts` into a
   private prefix, so `postinstall` scripts anywhere in its dependency tree do not execute on the
   runner, and the install needs no elevated privileges.
