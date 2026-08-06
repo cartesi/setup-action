@@ -10,7 +10,7 @@ import {
     LATEST,
     LINUX_IMAGES_PATH,
 } from "./constants.js";
-import { type GitHubClient, findAsset, versionFromTag } from "./github.js";
+import { findAsset, type GitHubClient, versionFromTag } from "./github.js";
 import { installImagesLinux } from "./images.js";
 import type { Platform } from "./platform.js";
 import { output, runPrivileged } from "./system.js";
