@@ -1,0 +1,59 @@
+name: "Setup Cartesi"
+description: "Install the Cartesi Machine emulator and the Cartesi CLI on Linux and macOS CI runners"
+author: "Cartesi"
+
+branding:
+  icon: cpu
+  color: blue
+
+inputs:
+  machine-version:
+    description: |
+      Version of the Cartesi Machine emulator to install.
+      Accepts `latest` (default), an exact version such as `0.21.0` (a leading
+      `v` is allowed), or `none` to skip installing the emulator.
+    required: false
+    default: latest
+
+  machine-images:
+    description: |
+      Whether to also install the Cartesi Machine kernel (`linux.bin`) and
+      rootfs (`rootfs.ext2`) images. The images are required to actually run a
+      machine, and their versions are taken from the emulator release itself.
+    required: false
+    default: "true"
+
+  machine-checksum:
+    description: |
+      Optional SHA-256 checksum (64 hex characters) of the emulator Debian
+      package. When set, the download must match it or the action fails.
+      Linux only; ignored on macOS, where Homebrew verifies its own downloads.
+    required: false
+    default: ""
+
+  cli-version:
+    description: |
+      Version of the Cartesi CLI (`@cartesi/cli`) to install. Accepts an npm
+      dist-tag such as `alpha` (default) or `latest`, an exact version such as
+      `2.0.0-alpha.35`, or `none` to skip installing the CLI.
+    required: false
+    default: alpha
+
+  github-token:
+    description: |
+      Token used for GitHub API reads (release lookups and asset downloads).
+      Only used to avoid anonymous rate limits; no write scopes are needed.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  machine-version:
+    description: "Resolved Cartesi Machine emulator version, or empty when not installed."
+  cli-version:
+    description: "Resolved Cartesi CLI version, or empty when not installed."
+  images-path:
+    description: "Directory holding the Cartesi Machine images, also exported as CARTESI_IMAGES_PATH."
+
+runs:
+  using: node24
+  main: dist/index.js
