@@ -23,6 +23,10 @@ export const HOMEBREW_FORMULA_FULL = "cartesi/tap/cartesi-machine";
 /** Formula installing only the emulator. */
 export const HOMEBREW_FORMULA_EMULATOR = "cartesi/tap/cartesi-machine-emulator";
 
+/** Image formulae the `cartesi-machine` formula pulls in. */
+export const HOMEBREW_FORMULA_KERNEL_IMAGE = "cartesi/tap/cartesi-machine-linux-image";
+export const HOMEBREW_FORMULA_ROOTFS_IMAGE = "cartesi/tap/cartesi-machine-rootfs-image";
+
 /** npm package distributing the Cartesi CLI. */
 export const CLI_PACKAGE = "@cartesi/cli";
 
