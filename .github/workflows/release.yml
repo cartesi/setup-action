@@ -1,0 +1,116 @@
+name: Release
+
+# Publishing a release is triggered by pushing a version tag:
+#
+#   git tag v1.0.0 && git push origin v1.0.0
+#
+# The trigger is deliberately a tag push rather than `release: published`.
+# Events produced with the built-in GITHUB_TOKEN do not start further workflow
+# runs, so a workflow that created the release could never hand off to a second
+# workflow that moves the floating tags — they would silently go stale.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - run: npm ci
+
+      - name: Parse the version tag
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [[ ! "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$tag' is not a version tag of the form v1.2.3 or v1.2.3-rc.1"
+            exit 1
+          fi
+          {
+            echo "tag=$tag"
+            echo "major=v${BASH_REMATCH[1]}"
+            echo "minor=v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            echo "prerelease=${BASH_REMATCH[4]:+true}"
+          } >> "$GITHUB_OUTPUT"
+
+      # An immutable release freezes its tag forever, so a stale bundle would be
+      # frozen with it. This repeats the check CI runs on pull requests, because
+      # a tag can point at any commit, not only ones that went through CI.
+      - name: Verify that dist/ matches src/
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          if ! git diff --quiet -- dist; then
+            echo "::error::dist/ is out of date at ${GITHUB_REF_NAME}. Rebuild, commit, and re-tag."
+            git diff --stat -- dist
+            exit 1
+          fi
+
+      - name: Lint, typecheck and test
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+
+      # Creating the release locks this tag to this commit and generates a
+      # release attestation for it.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --verify-tag \
+            --generate-notes \
+            ${{ steps.version.outputs.prerelease == 'true' && '--prerelease' || '--latest' }}
+
+      # The floating tags deliberately have no release attached: that is what
+      # keeps them movable while immutable releases are enabled. Only the two
+      # tags are pushed — `git push --tags` would also try to force-push the
+      # frozen release tags.
+      - name: Move the major and minor tags
+        if: steps.version.outputs.prerelease != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          major="${{ steps.version.outputs.major }}"
+          minor="${{ steps.version.outputs.minor }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$major" "$GITHUB_SHA"
+          git tag -f "$minor" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$major" "refs/tags/$minor"
+          echo "moved $major and $minor to $GITHUB_SHA"
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "### Released ${{ steps.version.outputs.tag }}"
+            echo
+            if [ "${{ steps.version.outputs.prerelease }}" = "true" ]; then
+              echo "Pre-release: the \`${{ steps.version.outputs.major }}\` and \`${{ steps.version.outputs.minor }}\` tags were left untouched."
+            else
+              echo "\`${{ steps.version.outputs.major }}\` and \`${{ steps.version.outputs.minor }}\` now point at \`${GITHUB_SHA}\`."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
