@@ -1,0 +1,147 @@
+name: Test action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Catches breakage caused by new upstream releases rather than by changes here.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  defaults:
+    name: defaults on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: setup
+        uses: ./
+
+      - name: Report what was installed
+        run: |
+          echo "machine-version: ${{ steps.setup.outputs.machine-version }}"
+          echo "cli-version: ${{ steps.setup.outputs.cli-version }}"
+          echo "images-path: ${{ steps.setup.outputs.images-path }}"
+
+      - name: Outputs are populated
+        shell: bash
+        run: |
+          test -n "${{ steps.setup.outputs.machine-version }}"
+          test -n "${{ steps.setup.outputs.cli-version }}"
+          test -n "${{ steps.setup.outputs.images-path }}"
+
+      - name: Emulator is on the PATH
+        run: cartesi-machine --version
+
+      - name: CLI is on the PATH
+        run: cartesi --version
+
+      - name: Images are installed
+        shell: bash
+        run: |
+          test -f "$CARTESI_IMAGES_PATH/linux.bin"
+          test -f "$CARTESI_IMAGES_PATH/rootfs.ext2"
+
+      - name: A machine boots and halts
+        run: cartesi-machine
+
+  pinned:
+    name: pinned versions on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Homebrew has no versioned formulae, so only the CLI can be pinned on macOS.
+      - id: setup
+        uses: ./
+        with:
+          machine-version: ${{ matrix.os == 'macos-latest' && 'latest' || '0.21.0' }}
+          cli-version: 2.0.0-alpha.35
+
+      - name: Requested versions were installed
+        shell: bash
+        run: |
+          cartesi --version | grep -q 2.0.0-alpha.35
+          test "${{ steps.setup.outputs.cli-version }}" = "2.0.0-alpha.35"
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+            test "${{ steps.setup.outputs.machine-version }}" = "0.21.0"
+            cartesi-machine --version-json | grep -q '"version": "0.21.0"'
+          fi
+
+  no-images:
+    name: emulator without images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./
+        with:
+          machine-images: false
+          cli-version: none
+
+      - name: Emulator works and images were not downloaded
+        shell: bash
+        run: |
+          cartesi-machine --version
+          test ! -f "$CARTESI_IMAGES_PATH/linux.bin"
+          if command -v cartesi > /dev/null; then
+            echo "::error::the CLI was installed despite 'cli-version: none'"
+            exit 1
+          fi
+
+  cli-only:
+    name: CLI only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: setup
+        uses: ./
+        with:
+          machine-version: none
+
+      - name: Only the CLI was installed
+        shell: bash
+        run: |
+          cartesi --version
+          test -z "${{ steps.setup.outputs.machine-version }}"
+          if command -v cartesi-machine > /dev/null; then
+            echo "::error::the emulator was installed despite 'machine-version: none'"
+            exit 1
+          fi
+
+  invalid-input:
+    name: invalid input fails the job
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: setup
+        continue-on-error: true
+        uses: ./
+        with:
+          machine-version: "0.21.0; id"
+          cli-version: none
+
+      - name: The action rejected the input
+        if: steps.setup.outcome != 'failure'
+        run: |
+          echo "::error::the action accepted an invalid 'machine-version'"
+          exit 1
