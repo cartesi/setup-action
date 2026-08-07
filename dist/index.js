@@ -23722,6 +23722,16 @@ function detectPlatform(platform2 = process.platform, arch3 = process.arch) {
 }
 
 // src/qemu.ts
+import { access as access2 } from "node:fs/promises";
+var BINFMT_ENTRY = `/proc/sys/fs/binfmt_misc/qemu-${QEMU_ARCH}`;
+async function binfmtRegistered() {
+  try {
+    await access2(BINFMT_ENTRY);
+    return true;
+  } catch {
+    return false;
+  }
+}
 async function setupQemu(platform2) {
   if (platform2.os !== "linux") {
     info(
@@ -23738,6 +23748,12 @@ async function setupQemu(platform2) {
     "--install",
     QEMU_ARCH
   ]);
+  if (!await binfmtRegistered()) {
+    throw new Error(
+      `the ${QEMU_ARCH} QEMU emulator was not registered: ${BINFMT_ENTRY} does not exist after running the installer. This runner's kernel may not support binfmt_misc registration from a container. Set 'setup-qemu: false' to skip this step.`
+    );
+  }
+  info(`${QEMU_ARCH} QEMU emulator registered`);
 }
 
 // src/main.ts

@@ -1,7 +1,24 @@
+import { access } from "node:fs/promises";
 import * as core from "@actions/core";
 import * as exec from "@actions/exec";
 import { BINFMT_IMAGE, QEMU_ARCH } from "./constants.js";
 import type { Platform } from "./platform.js";
+
+/**
+ * Where the kernel exposes a registered handler once `--install` succeeds.
+ * Checked directly after running the installer, because that tool's process
+ * exits 0 even when it fails to register anything (it only logs the error).
+ */
+const BINFMT_ENTRY = `/proc/sys/fs/binfmt_misc/qemu-${QEMU_ARCH}`;
+
+async function binfmtRegistered(): Promise<boolean> {
+    try {
+        await access(BINFMT_ENTRY);
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 /**
  * Registers the QEMU emulator for `QEMU_ARCH` with the kernel's binfmt_misc
@@ -29,4 +46,13 @@ export async function setupQemu(platform: Platform): Promise<void> {
         "--install",
         QEMU_ARCH,
     ]);
+
+    if (!(await binfmtRegistered())) {
+        throw new Error(
+            `the ${QEMU_ARCH} QEMU emulator was not registered: ${BINFMT_ENTRY} does not exist ` +
+                "after running the installer. This runner's kernel may not support binfmt_misc " +
+                "registration from a container. Set 'setup-qemu: false' to skip this step.",
+        );
+    }
+    core.info(`${QEMU_ARCH} QEMU emulator registered`);
 }
