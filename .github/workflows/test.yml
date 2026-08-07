@@ -58,6 +58,12 @@ jobs:
       - name: A machine boots and halts
         run: cartesi-machine
 
+      - name: QEMU emulators are registered
+        if: runner.os == 'Linux'
+        shell: bash
+        # riscv64 is foreign to both the amd64 and arm64 runners in this matrix.
+        run: test -f /proc/sys/fs/binfmt_misc/qemu-riscv64
+
   pinned:
     name: pinned versions on ${{ matrix.os }}
     strategy:
@@ -105,6 +111,21 @@ jobs:
             echo "::error::the CLI was installed despite 'cli-version: none'"
             exit 1
           fi
+
+  no-qemu:
+    name: QEMU setup disabled
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./
+        with:
+          setup-qemu: false
+          cli-version: none
+
+      - name: QEMU emulators were not registered
+        shell: bash
+        run: test ! -f /proc/sys/fs/binfmt_misc/qemu-riscv64
 
   cli-only:
     name: CLI only

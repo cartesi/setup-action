@@ -23224,6 +23224,8 @@ var HOMEBREW_FORMULA_FULL = "cartesi/tap/cartesi-machine";
 var HOMEBREW_FORMULA_EMULATOR = "cartesi/tap/cartesi-machine-emulator";
 var HOMEBREW_FORMULA_KERNEL_IMAGE = "cartesi/tap/cartesi-machine-linux-image";
 var HOMEBREW_FORMULA_ROOTFS_IMAGE = "cartesi/tap/cartesi-machine-rootfs-image";
+var BINFMT_IMAGE = "docker.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0";
+var QEMU_ARCH = "riscv64";
 var CLI_PACKAGE = "@cartesi/cli";
 var NPM_REGISTRY = "https://registry.npmjs.org";
 var CLI_TOOL_NAME = "cartesi-cli";
@@ -23719,6 +23721,25 @@ function detectPlatform(platform2 = process.platform, arch3 = process.arch) {
   return { os: platform2, arch: debArch };
 }
 
+// src/qemu.ts
+async function setupQemu(platform2) {
+  if (platform2.os !== "linux") {
+    info(
+      `skipping QEMU setup: only supported on Linux runners (this runner is ${platform2.os})`
+    );
+    return;
+  }
+  info(`registering the ${QEMU_ARCH} QEMU emulator via ${BINFMT_IMAGE}`);
+  await exec("docker", [
+    "run",
+    "--rm",
+    "--privileged",
+    BINFMT_IMAGE,
+    "--install",
+    QEMU_ARCH
+  ]);
+}
+
 // src/main.ts
 async function makeTempDir() {
   const base = process.env.RUNNER_TEMP || os7.tmpdir();
@@ -23733,6 +23754,7 @@ async function run() {
   const cliVersion = parseCliVersion(getInput("cli-version"));
   const machineImages = parseBoolean("machine-images", getInput("machine-images"), true);
   const checksum = parseChecksum(getInput("machine-checksum"));
+  const setupQemuFlag = parseBoolean("setup-qemu", getInput("setup-qemu"), true);
   const token = getInput("github-token");
   if (token) {
     setSecret(token);
@@ -23744,6 +23766,13 @@ async function run() {
   }
   const tempDir = await makeTempDir();
   const github = new GitHubClient(token || void 0);
+  if (setupQemuFlag) {
+    await group("Set up QEMU", async () => {
+      await setupQemu(platform2);
+    });
+  } else {
+    info("skipping QEMU setup ('setup-qemu: false')");
+  }
   if (machineVersion) {
     await group("Install Cartesi Machine", async () => {
       const installation = await installMachine(github, platform2, {

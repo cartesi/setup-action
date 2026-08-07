@@ -7,6 +7,7 @@ import { GitHubClient } from "./github.js";
 import { parseBoolean, parseChecksum, parseCliVersion, parseMachineVersion } from "./inputs.js";
 import { installMachine } from "./machine.js";
 import { detectPlatform } from "./platform.js";
+import { setupQemu } from "./qemu.js";
 
 /** Directory for downloads, cleaned up by the runner at the end of the job. */
 async function makeTempDir(): Promise<string> {
@@ -24,6 +25,7 @@ export async function run(): Promise<void> {
     const cliVersion = parseCliVersion(core.getInput("cli-version"));
     const machineImages = parseBoolean("machine-images", core.getInput("machine-images"), true);
     const checksum = parseChecksum(core.getInput("machine-checksum"));
+    const setupQemuFlag = parseBoolean("setup-qemu", core.getInput("setup-qemu"), true);
     const token = core.getInput("github-token");
 
     if (token) {
@@ -37,6 +39,14 @@ export async function run(): Promise<void> {
 
     const tempDir = await makeTempDir();
     const github = new GitHubClient(token || undefined);
+
+    if (setupQemuFlag) {
+        await core.group("Set up QEMU", async () => {
+            await setupQemu(platform);
+        });
+    } else {
+        core.info("skipping QEMU setup ('setup-qemu: false')");
+    }
 
     if (machineVersion) {
         await core.group("Install Cartesi Machine", async () => {

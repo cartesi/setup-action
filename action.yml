@@ -46,6 +46,15 @@ inputs:
     required: false
     default: ${{ github.token }}
 
+  setup-qemu:
+    description: |
+      Whether to register the `riscv64` QEMU emulator via Docker, letting
+      `docker buildx`/`cartesi build` run Cartesi Machine's RISC-V images on
+      Linux runners. Linux only; ignored on macOS, where QEMU's
+      `binfmt_misc` registration does not apply.
+    required: false
+    default: "true"
+
 outputs:
   machine-version:
     description: "Resolved Cartesi Machine emulator version, or empty when not installed."
