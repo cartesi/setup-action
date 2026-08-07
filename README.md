@@ -115,6 +115,14 @@ The Cartesi CLI drives Docker for most of its commands (`cartesi build`, `cartes
 registration (`setup-qemu`) also runs through Docker. GitHub-hosted Linux runners already provide
 Docker, so this action never installs it there.
 
+### QEMU registration is verified, not just run
+
+The `tonistiigi/binfmt` installer exits `0` even when it fails to register anything — it only logs
+the error. Rather than trust that exit code, the action checks
+`/proc/sys/fs/binfmt_misc/qemu-riscv64` directly afterwards and fails the step with an explanatory
+message if it's missing, instead of reporting success while `docker buildx`/`cartesi build` are
+left unable to run RISC-V images.
+
 ## Security
 
 - The action only ever downloads from a fixed set of hardcoded sources: the `cartesi/machine-emulator`,
