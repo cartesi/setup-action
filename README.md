@@ -23,7 +23,9 @@ By default this installs:
 
 - the latest Cartesi Machine emulator release, together with the kernel and rootfs images pinned
   by that release, so `cartesi-machine` can boot a machine right away;
-- the Cartesi CLI from the `alpha` npm dist-tag.
+- the Cartesi CLI from the `alpha` npm dist-tag;
+- the `riscv64` QEMU emulator, registered via Docker, so `docker buildx`/`cartesi build` can run
+  Cartesi Machine's RISC-V images (Linux only).
 
 ### Pinning versions
 
@@ -54,6 +56,17 @@ skipped:
     machine-images: false
 ```
 
+### Skipping QEMU
+
+QEMU registration is Linux only and adds a small amount of time to every run; skip it when the
+job doesn't build or run multi-arch images:
+
+```yaml
+- uses: cartesi/setup-action@v1
+  with:
+    setup-qemu: false
+```
+
 ## Inputs
 
 | Input              | Default          | Description                                                                                                            |
@@ -63,6 +76,7 @@ skipped:
 | `machine-checksum` | —                | Expected SHA-256 of the emulator Debian package. When set, the download must match it. Linux only.                      |
 | `cli-version`      | `alpha`          | CLI version: an npm dist-tag such as `alpha` or `latest`, an exact version such as `2.0.0-alpha.35`, or `none` to skip. |
 | `github-token`     | `${{ github.token }}` | Token used for GitHub API reads (release lookup and asset download). Only needs `contents: read`.                  |
+| `setup-qemu`       | `true`           | Whether to register the `riscv64` QEMU emulator via Docker. Linux only; ignored on macOS.                             |
 
 ## Outputs
 
@@ -82,6 +96,7 @@ where the images live.
 | Emulator | `machine-emulator_<arch>.deb` from the [machine-emulator releases](https://github.com/cartesi/machine-emulator/releases), installed with `apt-get` so its runtime dependencies (`lua5.4`, `lua-lpeg`, `libslirp0`, `libgomp1`) are resolved | `brew install cartesi/tap/cartesi-machine` from the [`cartesi/tap`](https://github.com/cartesi/homebrew-tap) Homebrew tap |
 | Images | Downloaded from the `machine-linux-image` and `machine-guest-tools` releases pinned in the emulator release's `dependencies.lock`, installed into `/usr/share/cartesi-machine/images` | Pulled in by the `cartesi-machine` formula |
 | CLI | `@cartesi/cli` from npm, installed into the runner tool cache and added to the `PATH` | same |
+| QEMU | `docker run --privileged docker.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873… --install riscv64` | not installed (skipped) |
 
 ### macOS and pinned emulator versions
 
@@ -96,20 +111,23 @@ detects that case.
 
 ### Docker
 
-The Cartesi CLI drives Docker for most of its commands (`cartesi build`, `cartesi run`). This
-action does not install or configure Docker — GitHub-hosted Linux runners already provide it, and
-macOS runners do not. Add a Docker setup step to the job if the workflow needs one.
+The Cartesi CLI drives Docker for most of its commands (`cartesi build`, `cartesi run`), and QEMU
+registration (`setup-qemu`) also runs through Docker. GitHub-hosted Linux runners already provide
+Docker, so this action never installs it there.
 
 ## Security
 
 - The action only ever downloads from a fixed set of hardcoded sources: the `cartesi/machine-emulator`,
   `cartesi/machine-linux-image` and `cartesi/machine-guest-tools` GitHub releases, the `cartesi/tap`
-  Homebrew tap, and the npm registry. No input can redirect an installation to another host.
+  Homebrew tap, the npm registry, and the `docker.io/tonistiigi/binfmt` image used to register QEMU.
+  No input can redirect an installation to another host.
 - Every downloaded file is checked against a SHA-256 digest: the digest published by the GitHub
   releases API for the Debian package, and the digests pinned in the emulator release's
   `dependencies.lock` for the images. A workflow can pin the Debian package itself with
   `machine-checksum`. When no digest is available, the action logs the digest it computed and warns
-  instead of accepting the file silently.
+  instead of accepting the file silently. The QEMU image is pinned by digest too, as a fixed
+  `tag@sha256:...` reference rather than the floating `:latest` tag, so the same image bytes are
+  pulled on every run.
 - Every input is validated against a strict pattern before use, and external commands are invoked
   with argument arrays, never through a shell.
 - The CLI is installed into a private prefix with `--ignore-scripts`, so npm lifecycle scripts from

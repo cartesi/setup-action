@@ -27,6 +27,28 @@ export const HOMEBREW_FORMULA_EMULATOR = "cartesi/tap/cartesi-machine-emulator";
 export const HOMEBREW_FORMULA_KERNEL_IMAGE = "cartesi/tap/cartesi-machine-linux-image";
 export const HOMEBREW_FORMULA_ROOTFS_IMAGE = "cartesi/tap/cartesi-machine-rootfs-image";
 
+/**
+ * Image used to register QEMU emulators with the kernel's binfmt_misc, the
+ * same image `docker/setup-qemu-action` uses.
+ *
+ * Pinned to a known stable release tag and its digest, rather than `:latest`,
+ * so the image `docker run` pulls is reproducible and verified the same way
+ * every other download in this action is. Update deliberately by resolving
+ * the new tag's digest (e.g. `docker buildx imagetools inspect
+ * tonistiigi/binfmt:<tag>`) rather than by re-pointing at `:latest`.
+ */
+export const BINFMT_IMAGE =
+    "docker.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0";
+
+/**
+ * Architecture registered by the QEMU setup step. The Cartesi Machine is a
+ * RISC-V guest, so riscv64 is the only foreign architecture `cartesi build`
+ * or `docker buildx` ever need emulated; registering the rest of what
+ * `binfmt_misc --install all` offers would just cost startup time for no
+ * benefit.
+ */
+export const QEMU_ARCH = "riscv64";
+
 /** npm package distributing the Cartesi CLI. */
 export const CLI_PACKAGE = "@cartesi/cli";
 
