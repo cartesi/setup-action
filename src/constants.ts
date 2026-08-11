@@ -14,6 +14,9 @@ export const LINUX_IMAGE_REPO = { owner: "cartesi", repo: "machine-linux-image" 
 /** Repository publishing the Cartesi Machine rootfs image. */
 export const GUEST_TOOLS_REPO = { owner: "cartesi", repo: "machine-guest-tools" } as const;
 
+/** Repository publishing the `xgenext2fs` Debian packages. */
+export const GENEXT2FS_REPO = { owner: "cartesi", repo: "genext2fs" } as const;
+
 /** Homebrew tap holding the macOS formulae. */
 export const HOMEBREW_TAP = "cartesi/tap";
 
@@ -26,6 +29,9 @@ export const HOMEBREW_FORMULA_EMULATOR = "cartesi/tap/cartesi-machine-emulator";
 /** Image formulae the `cartesi-machine` formula pulls in. */
 export const HOMEBREW_FORMULA_KERNEL_IMAGE = "cartesi/tap/cartesi-machine-linux-image";
 export const HOMEBREW_FORMULA_ROOTFS_IMAGE = "cartesi/tap/cartesi-machine-rootfs-image";
+
+/** Formula installing `xgenext2fs`. */
+export const HOMEBREW_FORMULA_XGENEXT2FS = "cartesi/tap/xgenext2fs";
 
 /**
  * Image used to register QEMU emulators with the kernel's binfmt_misc, the

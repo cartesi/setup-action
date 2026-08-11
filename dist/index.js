@@ -1075,14 +1075,14 @@ var require_util = __commonJS({
         }
         const port = url.port != null ? url.port : url.protocol === "https:" ? 443 : 80;
         let origin = url.origin != null ? url.origin : `${url.protocol || ""}//${url.hostname || ""}:${port}`;
-        let path10 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
+        let path11 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
         if (origin[origin.length - 1] === "/") {
           origin = origin.slice(0, origin.length - 1);
         }
-        if (path10 && path10[0] !== "/") {
-          path10 = `/${path10}`;
+        if (path11 && path11[0] !== "/") {
+          path11 = `/${path11}`;
         }
-        return new URL(`${origin}${path10}`);
+        return new URL(`${origin}${path11}`);
       }
       if (!isHttpOrHttpsPrefixed(url.origin || url.protocol)) {
         throw new InvalidArgumentError("Invalid URL protocol: the URL must start with `http:` or `https:`.");
@@ -1533,39 +1533,39 @@ var require_diagnostics = __commonJS({
       });
       diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
         const {
-          request: { method, path: path10, origin }
+          request: { method, path: path11, origin }
         } = evt;
-        debuglog("sending request to %s %s/%s", method, origin, path10);
+        debuglog("sending request to %s %s/%s", method, origin, path11);
       });
       diagnosticsChannel.channel("undici:request:headers").subscribe((evt) => {
         const {
-          request: { method, path: path10, origin },
+          request: { method, path: path11, origin },
           response: { statusCode }
         } = evt;
         debuglog(
           "received response to %s %s/%s - HTTP %d",
           method,
           origin,
-          path10,
+          path11,
           statusCode
         );
       });
       diagnosticsChannel.channel("undici:request:trailers").subscribe((evt) => {
         const {
-          request: { method, path: path10, origin }
+          request: { method, path: path11, origin }
         } = evt;
-        debuglog("trailers received from %s %s/%s", method, origin, path10);
+        debuglog("trailers received from %s %s/%s", method, origin, path11);
       });
       diagnosticsChannel.channel("undici:request:error").subscribe((evt) => {
         const {
-          request: { method, path: path10, origin },
+          request: { method, path: path11, origin },
           error: error2
         } = evt;
         debuglog(
           "request to %s %s/%s errored - %s",
           method,
           origin,
-          path10,
+          path11,
           error2.message
         );
       });
@@ -1614,9 +1614,9 @@ var require_diagnostics = __commonJS({
         });
         diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
           const {
-            request: { method, path: path10, origin }
+            request: { method, path: path11, origin }
           } = evt;
-          debuglog("sending request to %s %s/%s", method, origin, path10);
+          debuglog("sending request to %s %s/%s", method, origin, path11);
         });
       }
       diagnosticsChannel.channel("undici:websocket:open").subscribe((evt) => {
@@ -1679,7 +1679,7 @@ var require_request = __commonJS({
     var kHandler = /* @__PURE__ */ Symbol("handler");
     var Request = class {
       constructor(origin, {
-        path: path10,
+        path: path11,
         method,
         body,
         headers,
@@ -1694,11 +1694,11 @@ var require_request = __commonJS({
         expectContinue,
         servername
       }, handler) {
-        if (typeof path10 !== "string") {
+        if (typeof path11 !== "string") {
           throw new InvalidArgumentError("path must be a string");
-        } else if (path10[0] !== "/" && !(path10.startsWith("http://") || path10.startsWith("https://")) && method !== "CONNECT") {
+        } else if (path11[0] !== "/" && !(path11.startsWith("http://") || path11.startsWith("https://")) && method !== "CONNECT") {
           throw new InvalidArgumentError("path must be an absolute URL or start with a slash");
-        } else if (invalidPathRegex.test(path10)) {
+        } else if (invalidPathRegex.test(path11)) {
           throw new InvalidArgumentError("invalid request path");
         }
         if (typeof method !== "string") {
@@ -1764,7 +1764,7 @@ var require_request = __commonJS({
         this.completed = false;
         this.aborted = false;
         this.upgrade = upgrade || null;
-        this.path = query ? buildURL(path10, query) : path10;
+        this.path = query ? buildURL(path11, query) : path11;
         this.origin = origin;
         this.idempotent = idempotent == null ? method === "HEAD" || method === "GET" : idempotent;
         this.blocking = blocking == null ? false : blocking;
@@ -6394,7 +6394,7 @@ var require_client_h1 = __commonJS({
       return method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && method !== "TRACE" && method !== "CONNECT";
     }
     function writeH1(client, request) {
-      const { method, path: path10, host, upgrade, blocking, reset } = request;
+      const { method, path: path11, host, upgrade, blocking, reset } = request;
       let { body, headers, contentLength } = request;
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH" || method === "QUERY" || method === "PROPFIND" || method === "PROPPATCH";
       if (util2.isFormDataLike(body)) {
@@ -6469,7 +6469,7 @@ var require_client_h1 = __commonJS({
       if (blocking) {
         socket[kBlocking] = true;
       }
-      let header = `${method} ${path10} HTTP/1.1\r
+      let header = `${method} ${path11} HTTP/1.1\r
 `;
       if (typeof host === "string") {
         header += `host: ${host}\r
@@ -6995,7 +6995,7 @@ var require_client_h2 = __commonJS({
     }
     function writeH2(client, request) {
       const session = client[kHTTP2Session];
-      const { method, path: path10, host, upgrade, expectContinue, signal, headers: reqHeaders } = request;
+      const { method, path: path11, host, upgrade, expectContinue, signal, headers: reqHeaders } = request;
       let { body } = request;
       if (upgrade) {
         util2.errorRequest(client, request, new Error("Upgrade not supported for H2"));
@@ -7062,7 +7062,7 @@ var require_client_h2 = __commonJS({
         });
         return true;
       }
-      headers[HTTP2_HEADER_PATH] = path10;
+      headers[HTTP2_HEADER_PATH] = path11;
       headers[HTTP2_HEADER_SCHEME] = "https";
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH";
       if (body && typeof body.read === "function") {
@@ -7415,9 +7415,9 @@ var require_redirect_handler = __commonJS({
           return this.handler.onHeaders(statusCode, headers, resume, statusText);
         }
         const { origin, pathname, search } = util2.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
-        const path10 = search ? `${pathname}${search}` : pathname;
+        const path11 = search ? `${pathname}${search}` : pathname;
         this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
-        this.opts.path = path10;
+        this.opts.path = path11;
         this.opts.origin = origin;
         this.opts.maxRedirections = 0;
         this.opts.query = null;
@@ -8652,10 +8652,10 @@ var require_proxy_agent = __commonJS({
         };
         const {
           origin,
-          path: path10 = "/",
+          path: path11 = "/",
           headers = {}
         } = opts;
-        opts.path = origin + path10;
+        opts.path = origin + path11;
         if (!("host" in headers) && !("Host" in headers)) {
           const { host } = new URL2(origin);
           headers.host = host;
@@ -10604,20 +10604,20 @@ var require_mock_utils = __commonJS({
       }
       return true;
     }
-    function safeUrl(path10) {
-      if (typeof path10 !== "string") {
-        return path10;
+    function safeUrl(path11) {
+      if (typeof path11 !== "string") {
+        return path11;
       }
-      const pathSegments = path10.split("?");
+      const pathSegments = path11.split("?");
       if (pathSegments.length !== 2) {
-        return path10;
+        return path11;
       }
       const qp = new URLSearchParams(pathSegments.pop());
       qp.sort();
       return [...pathSegments, qp.toString()].join("?");
     }
-    function matchKey(mockDispatch2, { path: path10, method, body, headers }) {
-      const pathMatch = matchValue(mockDispatch2.path, path10);
+    function matchKey(mockDispatch2, { path: path11, method, body, headers }) {
+      const pathMatch = matchValue(mockDispatch2.path, path11);
       const methodMatch = matchValue(mockDispatch2.method, method);
       const bodyMatch = typeof mockDispatch2.body !== "undefined" ? matchValue(mockDispatch2.body, body) : true;
       const headersMatch = matchHeaders(mockDispatch2, headers);
@@ -10639,7 +10639,7 @@ var require_mock_utils = __commonJS({
     function getMockDispatch(mockDispatches, key) {
       const basePath = key.query ? buildURL(key.path, key.query) : key.path;
       const resolvedPath = typeof basePath === "string" ? safeUrl(basePath) : basePath;
-      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path10 }) => matchValue(safeUrl(path10), resolvedPath));
+      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path11 }) => matchValue(safeUrl(path11), resolvedPath));
       if (matchedMockDispatches.length === 0) {
         throw new MockNotMatchedError(`Mock dispatch not matched for path '${resolvedPath}'`);
       }
@@ -10677,9 +10677,9 @@ var require_mock_utils = __commonJS({
       }
     }
     function buildKey(opts) {
-      const { path: path10, method, body, headers, query } = opts;
+      const { path: path11, method, body, headers, query } = opts;
       return {
-        path: path10,
+        path: path11,
         method,
         body,
         headers,
@@ -11142,10 +11142,10 @@ var require_pending_interceptors_formatter = __commonJS({
       }
       format(pendingInterceptors) {
         const withPrettyHeaders = pendingInterceptors.map(
-          ({ method, path: path10, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
+          ({ method, path: path11, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
             Method: method,
             Origin: origin,
-            Path: path10,
+            Path: path11,
             "Status code": statusCode,
             Persistent: persist ? PERSISTENT : NOT_PERSISTENT,
             Invocations: timesInvoked,
@@ -16026,9 +16026,9 @@ var require_util6 = __commonJS({
         }
       }
     }
-    function validateCookiePath(path10) {
-      for (let i = 0; i < path10.length; ++i) {
-        const code = path10.charCodeAt(i);
+    function validateCookiePath(path11) {
+      for (let i = 0; i < path11.length; ++i) {
+        const code = path11.charCodeAt(i);
         if (code < 32 || // exclude CTLs (0-31)
         code > 126 || // exclude DEL and non-ascii
         code === 59) {
@@ -18759,11 +18759,11 @@ var require_undici = __commonJS({
           if (typeof opts.path !== "string") {
             throw new InvalidArgumentError("invalid opts.path");
           }
-          let path10 = opts.path;
+          let path11 = opts.path;
           if (!opts.path.startsWith("/")) {
-            path10 = `/${path10}`;
+            path11 = `/${path11}`;
           }
-          url = new URL(util2.parseOrigin(url).origin + path10);
+          url = new URL(util2.parseOrigin(url).origin + path11);
         } else {
           if (!opts) {
             opts = typeof url === "object" ? url : {};
@@ -20830,7 +20830,7 @@ var require_semver2 = __commonJS({
 
 // src/main.ts
 import * as os7 from "node:os";
-import * as path9 from "node:path";
+import * as path10 from "node:path";
 
 // node_modules/@actions/core/lib/command.js
 import * as os from "os";
@@ -23219,11 +23219,13 @@ function _getGlobal(key, defaultValue) {
 var EMULATOR_REPO = { owner: "cartesi", repo: "machine-emulator" };
 var LINUX_IMAGE_REPO = { owner: "cartesi", repo: "machine-linux-image" };
 var GUEST_TOOLS_REPO = { owner: "cartesi", repo: "machine-guest-tools" };
+var GENEXT2FS_REPO = { owner: "cartesi", repo: "genext2fs" };
 var HOMEBREW_TAP = "cartesi/tap";
 var HOMEBREW_FORMULA_FULL = "cartesi/tap/cartesi-machine";
 var HOMEBREW_FORMULA_EMULATOR = "cartesi/tap/cartesi-machine-emulator";
 var HOMEBREW_FORMULA_KERNEL_IMAGE = "cartesi/tap/cartesi-machine-linux-image";
 var HOMEBREW_FORMULA_ROOTFS_IMAGE = "cartesi/tap/cartesi-machine-rootfs-image";
+var HOMEBREW_FORMULA_XGENEXT2FS = "cartesi/tap/xgenext2fs";
 var BINFMT_IMAGE = "docker.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0";
 var QEMU_ARCH = "riscv64";
 var CLI_PACKAGE = "@cartesi/cli";
@@ -23345,8 +23347,8 @@ var GitHubClient = class {
     }
     return headers;
   }
-  async getJson(path10, notFoundMessage) {
-    const url = `${this.apiUrl}${path10}`;
+  async getJson(path11, notFoundMessage) {
+    const url = `${this.apiUrl}${path11}`;
     const response = await this.http.get(url, this.headers("application/vnd.github+json"));
     const body = await response.readBody();
     const status = response.message.statusCode ?? 0;
@@ -23355,11 +23357,11 @@ var GitHubClient = class {
     }
     if (status === 403 || status === 429) {
       throw new Error(
-        `GitHub API rate limit reached while requesting ${path10}. Pass a token through the 'github-token' input to raise the limit.`
+        `GitHub API rate limit reached while requesting ${path11}. Pass a token through the 'github-token' input to raise the limit.`
       );
     }
     if (status < 200 || status >= 300) {
-      throw new Error(`GitHub API request to ${path10} failed with status ${status}`);
+      throw new Error(`GitHub API request to ${path11} failed with status ${status}`);
     }
     return JSON.parse(body);
   }
@@ -23369,6 +23371,25 @@ var GitHubClient = class {
       `no published release found for ${owner}/${repo}`
     );
   }
+  /**
+   * Most recent release of a repository, pre-releases included.
+   *
+   * `/releases/latest` skips pre-releases and answers 404 on a repository
+   * that only publishes them, so the release list is used instead. The API
+   * returns it newest first; drafts are skipped since they have no published
+   * assets to download.
+   */
+  async getNewestRelease({ owner, repo }) {
+    const releases = await this.getJson(
+      `/repos/${owner}/${repo}/releases?per_page=20`,
+      `no releases found for ${owner}/${repo}`
+    );
+    const release = releases.find((candidate) => !candidate.draft);
+    if (!release) {
+      throw new Error(`no published release found for ${owner}/${repo}`);
+    }
+    return release;
+  }
   async getReleaseByTag({ owner, repo }, tag) {
     return this.getJson(
       `/repos/${owner}/${repo}/releases/tags/${encodeURIComponent(tag)}`,
@@ -23376,15 +23397,15 @@ var GitHubClient = class {
     );
   }
   /** Reads a text file from a repository at a given ref, or null when absent. */
-  async getRawFile({ owner, repo }, ref, path10) {
-    const url = `${this.apiUrl}/repos/${owner}/${repo}/contents/${path10}?ref=${encodeURIComponent(ref)}`;
+  async getRawFile({ owner, repo }, ref, path11) {
+    const url = `${this.apiUrl}/repos/${owner}/${repo}/contents/${path11}?ref=${encodeURIComponent(ref)}`;
     const response = await this.http.get(url, this.headers("application/vnd.github.raw"));
     const body = await response.readBody();
     const status = response.message.statusCode ?? 0;
     if (status === 404) return null;
     if (status < 200 || status >= 300) {
       throw new Error(
-        `failed to read ${path10} from ${owner}/${repo}@${ref}: status ${status}`
+        `failed to read ${path11} from ${owner}/${repo}@${ref}: status ${status}`
       );
     }
     return body;
@@ -23419,16 +23440,22 @@ var RELEASE_VERSION = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
 var NPM_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?(?:\+[0-9A-Za-z.-]+)?$/;
 var NPM_DIST_TAG = /^[a-z][a-z0-9-]{0,63}$/;
 var SHA256 = /^[0-9a-f]{64}$/;
-function parseMachineVersion(raw) {
+function parseReleaseVersion(name, raw, example) {
   const value = raw.trim();
   if (value === "" || value.toLowerCase() === SKIP) return null;
   if (value.toLowerCase() === LATEST) return LATEST;
   if (!RELEASE_VERSION.test(value)) {
     throw new Error(
-      `invalid 'machine-version' input '${raw}': expected 'latest', 'none', or a version such as '0.21.0'`
+      `invalid '${name}' input '${raw}': expected 'latest', 'none', or a version such as '${example}'`
     );
   }
   return value.startsWith("v") ? value.slice(1) : value;
+}
+function parseMachineVersion(raw) {
+  return parseReleaseVersion("machine-version", raw, "0.21.0");
+}
+function parseXgenext2fsVersion(raw) {
+  return parseReleaseVersion("xgenext2fs-version", raw, "1.5.6");
 }
 function parseCliVersion(raw) {
   const value = raw.trim();
@@ -23461,40 +23488,6 @@ function parseBoolean(name, raw, fallback) {
 // src/machine.ts
 import * as path8 from "node:path";
 
-// src/checksum.ts
-import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { pipeline as pipeline2 } from "node:stream/promises";
-async function sha256File(file) {
-  const hash = createHash("sha256");
-  await pipeline2(createReadStream(file), hash);
-  return hash.digest("hex");
-}
-function parseAssetDigest(digest) {
-  if (!digest) return void 0;
-  const match = /^sha256:([0-9a-f]{64})$/i.exec(digest.trim());
-  return match?.[1]?.toLowerCase();
-}
-async function verifyChecksum(file, expected, description) {
-  const actual = await sha256File(file);
-  if (!expected) {
-    warning(
-      `no published checksum available for ${description}; downloaded file has SHA-256 ${actual}. Pin it with the 'machine-checksum' input to make future runs verifiable.`
-    );
-    return actual;
-  }
-  if (actual !== expected.toLowerCase()) {
-    throw new Error(
-      `checksum mismatch for ${description}: expected ${expected.toLowerCase()}, got ${actual}`
-    );
-  }
-  info(`verified SHA-256 of ${description}: ${actual}`);
-  return actual;
-}
-
-// src/images.ts
-import * as path7 from "node:path";
-
 // src/system.ts
 function isRoot() {
   return typeof process.getuid === "function" && process.getuid() === 0;
@@ -23519,7 +23512,88 @@ async function output(command, args, options = {}) {
   return result.stdout.trim();
 }
 
+// src/apt.ts
+var updated = false;
+function aptEnv() {
+  return { ...process.env, DEBIAN_FRONTEND: "noninteractive" };
+}
+async function aptInstall(packages) {
+  const env = aptEnv();
+  if (!updated) {
+    await runPrivileged("apt-get", ["update"], { env });
+    updated = true;
+  }
+  await runPrivileged("apt-get", ["install", "--yes", "--no-install-recommends", ...packages], {
+    env
+  });
+}
+
+// src/brew.ts
+var BREW_ENV = {
+  HOMEBREW_NO_ANALYTICS: "1",
+  HOMEBREW_NO_ENV_HINTS: "1",
+  HOMEBREW_NO_INSTALL_CLEANUP: "1",
+  HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+};
+function brewEnv() {
+  return { ...process.env, ...BREW_ENV };
+}
+async function brewPrefix() {
+  return output("brew", ["--prefix"]);
+}
+async function trustFormula(formula, env) {
+  const exitCode = await exec("brew", ["trust", "--formula", formula], {
+    env,
+    ignoreReturnCode: true
+  });
+  if (exitCode !== 0) {
+    debug(
+      `'brew trust --formula ${formula}' exited with ${exitCode}; assuming this Homebrew does not require tap trust`
+    );
+  }
+}
+async function installFormula(formula, trusted = [formula]) {
+  const env = brewEnv();
+  await exec("brew", ["tap", HOMEBREW_TAP], { env });
+  for (const dependency of trusted) {
+    await trustFormula(dependency, env);
+  }
+  await exec("brew", ["install", formula], { env });
+}
+
+// src/checksum.ts
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { pipeline as pipeline2 } from "node:stream/promises";
+async function sha256File(file) {
+  const hash = createHash("sha256");
+  await pipeline2(createReadStream(file), hash);
+  return hash.digest("hex");
+}
+function parseAssetDigest(digest) {
+  if (!digest) return void 0;
+  const match = /^sha256:([0-9a-f]{64})$/i.exec(digest.trim());
+  return match?.[1]?.toLowerCase();
+}
+async function verifyChecksum(file, expected, description, pinInput) {
+  const actual = await sha256File(file);
+  if (!expected) {
+    warning(
+      `no published checksum available for ${description}; downloaded file has SHA-256 ${actual}.` + (pinInput ? ` Pin it with the '${pinInput}' input to make future runs verifiable.` : "")
+    );
+    return actual;
+  }
+  if (actual !== expected.toLowerCase()) {
+    throw new Error(
+      `checksum mismatch for ${description}: expected ${expected.toLowerCase()}, got ${actual}`
+    );
+  }
+  info(`verified SHA-256 of ${description}: ${actual}`);
+  return actual;
+}
+
 // src/images.ts
+import * as path7 from "node:path";
 var TAG = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
 var FILENAME = /^[0-9A-Za-z][0-9A-Za-z._-]*$/;
 var SHA2562 = /^[0-9a-f]{64}$/;
@@ -23609,12 +23683,6 @@ async function installImagesLinux(gh, emulatorTag, tempDir) {
 }
 
 // src/machine.ts
-var BREW_ENV = {
-  HOMEBREW_NO_ANALYTICS: "1",
-  HOMEBREW_NO_ENV_HINTS: "1",
-  HOMEBREW_NO_INSTALL_CLEANUP: "1",
-  HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
-};
 async function installedVersion() {
   try {
     const json = await output("cartesi-machine", ["--version-json"]);
@@ -23633,29 +23701,11 @@ async function installLinux(gh, platform2, options) {
   const asset = findAsset(release, assetName);
   const debFile = await gh.downloadAsset(asset, path8.join(options.tempDir, assetName));
   const expected = options.checksum ?? parseAssetDigest(asset.digest);
-  await verifyChecksum(debFile, expected, `${assetName} of ${tag}`);
-  const env = { ...process.env, DEBIAN_FRONTEND: "noninteractive" };
-  await runPrivileged("apt-get", ["update"], { env });
-  await runPrivileged("apt-get", ["install", "--yes", "--no-install-recommends", debFile], {
-    env
-  });
+  await verifyChecksum(debFile, expected, `${assetName} of ${tag}`, "machine-checksum");
+  await aptInstall([debFile]);
   const imagesPath = options.images ? await installImagesLinux(gh, tag, options.tempDir) : LINUX_IMAGES_PATH;
   await assertInstalledVersion(version);
   return { version, imagesPath };
-}
-async function brewPrefix() {
-  return output("brew", ["--prefix"]);
-}
-async function trustFormula(formula, env) {
-  const exitCode = await exec("brew", ["trust", "--formula", formula], {
-    env,
-    ignoreReturnCode: true
-  });
-  if (exitCode !== 0) {
-    debug(
-      `'brew trust --formula ${formula}' exited with ${exitCode}; assuming this Homebrew does not require tap trust`
-    );
-  }
 }
 async function installDarwin(platform2, options) {
   if (platform2.arch === "amd64") {
@@ -23665,18 +23715,13 @@ async function installDarwin(platform2, options) {
   }
   const formula = options.images ? HOMEBREW_FORMULA_FULL : HOMEBREW_FORMULA_EMULATOR;
   info(`installing Cartesi Machine emulator from Homebrew formula ${formula}`);
-  const env = { ...process.env, ...BREW_ENV };
-  await exec("brew", ["tap", HOMEBREW_TAP], { env });
-  const formulae = options.images ? [
+  const trusted = options.images ? [
     HOMEBREW_FORMULA_FULL,
     HOMEBREW_FORMULA_EMULATOR,
     HOMEBREW_FORMULA_KERNEL_IMAGE,
     HOMEBREW_FORMULA_ROOTFS_IMAGE
   ] : [HOMEBREW_FORMULA_EMULATOR];
-  for (const trusted of formulae) {
-    await trustFormula(trusted, env);
-  }
-  await exec("brew", ["install", formula], { env });
+  await installFormula(formula, trusted);
   const version = await installedVersion();
   if (!version) {
     throw new Error("'cartesi-machine' is not runnable after the Homebrew installation");
@@ -23756,10 +23801,68 @@ async function setupQemu(platform2) {
   info(`${QEMU_ARCH} QEMU emulator registered`);
 }
 
+// src/xgenext2fs.ts
+import * as path9 from "node:path";
+function parseVersionOutput(reported) {
+  return /^xgenext2fs\s+(\S+)$/.exec(reported.trim())?.[1];
+}
+async function installedVersion2() {
+  try {
+    return parseVersionOutput(await output("xgenext2fs", ["--version"]));
+  } catch {
+    return void 0;
+  }
+}
+async function installLinux2(gh, platform2, options) {
+  const release = options.version === LATEST ? await gh.getNewestRelease(GENEXT2FS_REPO) : await gh.getReleaseByTag(GENEXT2FS_REPO, `v${options.version}`);
+  const tag = release.tag_name;
+  const version = versionFromTag(tag);
+  info(`installing xgenext2fs ${version} (${platform2.arch})`);
+  const assetName = `xgenext2fs_${platform2.arch}.deb`;
+  const asset = findAsset(release, assetName);
+  const debFile = await gh.downloadAsset(asset, path9.join(options.tempDir, assetName));
+  await verifyChecksum(debFile, parseAssetDigest(asset.digest), `${assetName} of ${tag}`);
+  await aptInstall([debFile]);
+  const actual = await installedVersion2();
+  if (!actual) {
+    throw new Error("'xgenext2fs' is not runnable after the installation");
+  }
+  if (actual !== version) {
+    warning(
+      `installed xgenext2fs reports version ${actual}, expected ${version} from the release tag`
+    );
+  }
+  return version;
+}
+async function installDarwin2(platform2, options) {
+  if (platform2.arch === "amd64") {
+    warning(
+      "the cartesi/tap formulae publish bottles for Apple Silicon only; on an Intel macOS runner Homebrew builds xgenext2fs from source, which is slow."
+    );
+  }
+  info(`installing xgenext2fs from Homebrew formula ${HOMEBREW_FORMULA_XGENEXT2FS}`);
+  await installFormula(HOMEBREW_FORMULA_XGENEXT2FS);
+  const version = await installedVersion2();
+  if (!version) {
+    throw new Error("'xgenext2fs' is not runnable after the Homebrew installation");
+  }
+  if (options.version !== LATEST && version !== options.version) {
+    throw new Error(
+      `Homebrew tap '${HOMEBREW_TAP}' currently provides xgenext2fs ${version}, but 'xgenext2fs-version: ${options.version}' was requested. Homebrew formulae are not versioned, so only the version in the tap can be installed on macOS. Use 'xgenext2fs-version: latest' or run this job on Linux.`
+    );
+  }
+  return version;
+}
+async function installXgenext2fs(gh, platform2, options) {
+  const version = platform2.os === "linux" ? await installLinux2(gh, platform2, options) : await installDarwin2(platform2, options);
+  info(`xgenext2fs ${version} installed`);
+  return version;
+}
+
 // src/main.ts
 async function makeTempDir() {
   const base = process.env.RUNNER_TEMP || os7.tmpdir();
-  const dir = path9.join(base, "cartesi-setup-action");
+  const dir = path10.join(base, "cartesi-setup-action");
   await mkdirP(dir);
   return dir;
 }
@@ -23767,6 +23870,7 @@ async function run() {
   const platform2 = detectPlatform();
   info(`runner platform: ${platform2.os}/${platform2.arch}`);
   const machineVersion = parseMachineVersion(getInput("machine-version"));
+  const xgenext2fsVersion = parseXgenext2fsVersion(getInput("xgenext2fs-version"));
   const cliVersion = parseCliVersion(getInput("cli-version"));
   const machineImages = parseBoolean("machine-images", getInput("machine-images"), true);
   const checksum = parseChecksum(getInput("machine-checksum"));
@@ -23805,6 +23909,18 @@ async function run() {
     info("skipping the Cartesi Machine installation ('machine-version: none')");
     setOutput("machine-version", "");
     setOutput("images-path", "");
+  }
+  if (xgenext2fsVersion) {
+    await group("Install xgenext2fs", async () => {
+      const version = await installXgenext2fs(github, platform2, {
+        version: xgenext2fsVersion,
+        tempDir
+      });
+      setOutput("xgenext2fs-version", version);
+    });
+  } else {
+    info("skipping the xgenext2fs installation ('xgenext2fs-version: none')");
+    setOutput("xgenext2fs-version", "");
   }
   if (cliVersion) {
     await group("Install Cartesi CLI", async () => {

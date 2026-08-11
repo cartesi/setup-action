@@ -4,6 +4,7 @@ import {
     parseChecksum,
     parseCliVersion,
     parseMachineVersion,
+    parseXgenext2fsVersion,
 } from "../src/inputs.js";
 
 describe("parseMachineVersion", () => {
@@ -34,6 +35,29 @@ describe("parseMachineVersion", () => {
             "https://example.com/x.deb",
         ]) {
             expect(() => parseMachineVersion(value)).toThrow(/invalid 'machine-version'/);
+        }
+    });
+});
+
+describe("parseXgenext2fsVersion", () => {
+    it("keeps the latest sentinel", () => {
+        expect(parseXgenext2fsVersion("latest")).toBe("latest");
+        expect(parseXgenext2fsVersion(" LATEST ")).toBe("latest");
+    });
+
+    it("returns null when the installation is skipped", () => {
+        expect(parseXgenext2fsVersion("none")).toBeNull();
+        expect(parseXgenext2fsVersion("")).toBeNull();
+    });
+
+    it("normalizes the v prefix", () => {
+        expect(parseXgenext2fsVersion("v1.5.6")).toBe("1.5.6");
+        expect(parseXgenext2fsVersion("1.5.6")).toBe("1.5.6");
+    });
+
+    it("rejects anything that is not a version", () => {
+        for (const value of ["1.5", "main", "1.5.6; rm -rf /", "$(id)", "../../etc/passwd"]) {
+            expect(() => parseXgenext2fsVersion(value)).toThrow(/invalid 'xgenext2fs-version'/);
         }
     });
 });

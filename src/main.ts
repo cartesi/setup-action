@@ -4,10 +4,17 @@ import * as core from "@actions/core";
 import * as io from "@actions/io";
 import { installCli } from "./cli.js";
 import { GitHubClient } from "./github.js";
-import { parseBoolean, parseChecksum, parseCliVersion, parseMachineVersion } from "./inputs.js";
+import {
+    parseBoolean,
+    parseChecksum,
+    parseCliVersion,
+    parseMachineVersion,
+    parseXgenext2fsVersion,
+} from "./inputs.js";
 import { installMachine } from "./machine.js";
 import { detectPlatform } from "./platform.js";
 import { setupQemu } from "./qemu.js";
+import { installXgenext2fs } from "./xgenext2fs.js";
 
 /** Directory for downloads, cleaned up by the runner at the end of the job. */
 async function makeTempDir(): Promise<string> {
@@ -22,6 +29,7 @@ export async function run(): Promise<void> {
     core.info(`runner platform: ${platform.os}/${platform.arch}`);
 
     const machineVersion = parseMachineVersion(core.getInput("machine-version"));
+    const xgenext2fsVersion = parseXgenext2fsVersion(core.getInput("xgenext2fs-version"));
     const cliVersion = parseCliVersion(core.getInput("cli-version"));
     const machineImages = parseBoolean("machine-images", core.getInput("machine-images"), true);
     const checksum = parseChecksum(core.getInput("machine-checksum"));
@@ -64,6 +72,19 @@ export async function run(): Promise<void> {
         core.info("skipping the Cartesi Machine installation ('machine-version: none')");
         core.setOutput("machine-version", "");
         core.setOutput("images-path", "");
+    }
+
+    if (xgenext2fsVersion) {
+        await core.group("Install xgenext2fs", async () => {
+            const version = await installXgenext2fs(github, platform, {
+                version: xgenext2fsVersion,
+                tempDir,
+            });
+            core.setOutput("xgenext2fs-version", version);
+        });
+    } else {
+        core.info("skipping the xgenext2fs installation ('xgenext2fs-version: none')");
+        core.setOutput("xgenext2fs-version", "");
     }
 
     if (cliVersion) {
