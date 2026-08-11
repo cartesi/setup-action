@@ -20,16 +20,25 @@ const SHA256 = /^[0-9a-f]{64}$/;
  * filesystem.
  */
 
-export function parseMachineVersion(raw: string): string | null {
+/** Shared shape of the inputs selecting a GitHub release of a Cartesi tool. */
+function parseReleaseVersion(name: string, raw: string, example: string): string | null {
     const value = raw.trim();
     if (value === "" || value.toLowerCase() === SKIP) return null;
     if (value.toLowerCase() === LATEST) return LATEST;
     if (!RELEASE_VERSION.test(value)) {
         throw new Error(
-            `invalid 'machine-version' input '${raw}': expected 'latest', 'none', or a version such as '0.21.0'`,
+            `invalid '${name}' input '${raw}': expected 'latest', 'none', or a version such as '${example}'`,
         );
     }
     return value.startsWith("v") ? value.slice(1) : value;
+}
+
+export function parseMachineVersion(raw: string): string | null {
+    return parseReleaseVersion("machine-version", raw, "0.21.0");
+}
+
+export function parseXgenext2fsVersion(raw: string): string | null {
+    return parseReleaseVersion("xgenext2fs-version", raw, "1.5.6");
 }
 
 export function parseCliVersion(raw: string): string | null {

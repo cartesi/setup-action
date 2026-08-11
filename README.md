@@ -1,8 +1,9 @@
 # setup-action
 
 GitHub Action that installs the [Cartesi Machine](https://github.com/cartesi/machine-emulator)
-emulator and the [Cartesi CLI](https://github.com/cartesi/cli) on CI runners, so workflows can
-build, run and test Cartesi applications.
+emulator, [`xgenext2fs`](https://github.com/cartesi/genext2fs) and the
+[Cartesi CLI](https://github.com/cartesi/cli) on CI runners, so workflows can build, run and test
+Cartesi applications.
 
 Works on Linux and macOS runners, on both x86_64 and arm64.
 
@@ -23,6 +24,8 @@ By default this installs:
 
 - the latest Cartesi Machine emulator release, together with the kernel and rootfs images pinned
   by that release, so `cartesi-machine` can boot a machine right away;
+- the latest `xgenext2fs` release, the ext2 filesystem generator used to build the rootfs images a
+  machine boots from;
 - the Cartesi CLI from the `alpha` npm dist-tag;
 - the `riscv64` QEMU emulator, registered via Docker, so `docker buildx`/`cartesi build` can run
   Cartesi Machine's RISC-V images (Linux only).
@@ -33,6 +36,7 @@ By default this installs:
 - uses: cartesi/setup-action@v1
   with:
     machine-version: 0.21.0
+    xgenext2fs-version: 1.5.6
     cli-version: 2.0.0-alpha.35
 ```
 
@@ -41,7 +45,8 @@ By default this installs:
 ```yaml
 - uses: cartesi/setup-action@v1
   with:
-    machine-version: none # only the CLI
+    machine-version: none # only xgenext2fs and the CLI
+    xgenext2fs-version: none # only the CLI
 ```
 
 ### Skipping the machine images
@@ -74,6 +79,7 @@ job doesn't build or run multi-arch images:
 | `machine-version`  | `latest`         | Emulator version: `latest`, an exact version such as `0.21.0` (a leading `v` is accepted), or `none` to skip.           |
 | `machine-images`   | `true`           | Also install the kernel (`linux.bin`) and rootfs (`rootfs.ext2`) images pinned by the emulator release.                 |
 | `machine-checksum` | —                | Expected SHA-256 of the emulator Debian package. When set, the download must match it. Linux only.                      |
+| `xgenext2fs-version` | `latest`       | `xgenext2fs` version: `latest`, an exact version such as `1.5.6` (a leading `v` is accepted), or `none` to skip.        |
 | `cli-version`      | `alpha`          | CLI version: an npm dist-tag such as `alpha` or `latest`, an exact version such as `2.0.0-alpha.35`, or `none` to skip. |
 | `github-token`     | `${{ github.token }}` | Token used for GitHub API reads (release lookup and asset download). Only needs `contents: read`.                  |
 | `setup-qemu`       | `true`           | Whether to register the `riscv64` QEMU emulator via Docker. Linux only; ignored on macOS.                             |
@@ -83,6 +89,7 @@ job doesn't build or run multi-arch images:
 | Output            | Description                                                                |
 | ----------------- | -------------------------------------------------------------------------- |
 | `machine-version` | Resolved emulator version, for example `0.21.0`. Empty when not installed.  |
+| `xgenext2fs-version` | Resolved `xgenext2fs` version, for example `1.5.6`. Empty when not installed. |
 | `cli-version`     | Resolved CLI version, for example `2.0.0-alpha.35`. Empty when not installed. |
 | `images-path`     | Directory holding the machine images.                                       |
 
@@ -95,19 +102,26 @@ where the images live.
 | --- | --- | --- |
 | Emulator | `machine-emulator_<arch>.deb` from the [machine-emulator releases](https://github.com/cartesi/machine-emulator/releases), installed with `apt-get` so its runtime dependencies (`lua5.4`, `lua-lpeg`, `libslirp0`, `libgomp1`) are resolved | `brew install cartesi/tap/cartesi-machine` from the [`cartesi/tap`](https://github.com/cartesi/homebrew-tap) Homebrew tap |
 | Images | Downloaded from the `machine-linux-image` and `machine-guest-tools` releases pinned in the emulator release's `dependencies.lock`, installed into `/usr/share/cartesi-machine/images` | Pulled in by the `cartesi-machine` formula |
+| `xgenext2fs` | `xgenext2fs_<arch>.deb` from the [genext2fs releases](https://github.com/cartesi/genext2fs/releases), installed with `apt-get` so its runtime dependency (`libarchive13`) is resolved | `brew install cartesi/tap/xgenext2fs` |
 | CLI | `@cartesi/cli` from npm, installed into the runner tool cache and added to the `PATH` | same |
 | QEMU | `docker run --privileged docker.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873… --install riscv64` | not installed (skipped) |
 
-### macOS and pinned emulator versions
+### macOS and pinned versions
 
-Homebrew formulae are not versioned: the tap always provides one version of the Cartesi Machine.
-On macOS, `machine-version` is therefore verified rather than selected — if the tap does not
-provide the requested version, the action fails with an explanatory message. Use
-`machine-version: latest` on macOS, or pin versions in a Linux job.
+Homebrew formulae are not versioned: the tap always provides one version of the Cartesi Machine
+and one of `xgenext2fs`. On macOS, `machine-version` and `xgenext2fs-version` are therefore
+verified rather than selected — if the tap does not provide the requested version, the action
+fails with an explanatory message. Use `latest` on macOS, or pin versions in a Linux job.
 
 The `cartesi/tap` formulae currently ship bottles for Apple Silicon only. On an Intel macOS runner
-Homebrew falls back to building the emulator from source, which is slow; the action warns when it
-detects that case.
+Homebrew falls back to building from source, which is slow; the action warns when it detects that
+case.
+
+### `xgenext2fs` releases are pre-releases
+
+The `cartesi/genext2fs` repository publishes every release as a GitHub pre-release, which
+`/releases/latest` ignores. `xgenext2fs-version: latest` therefore resolves through the release
+list, taking the most recent published release — `v1.5.6` at the time of writing.
 
 ### Docker
 
@@ -126,12 +140,12 @@ left unable to run RISC-V images.
 ## Security
 
 - The action only ever downloads from a fixed set of hardcoded sources: the `cartesi/machine-emulator`,
-  `cartesi/machine-linux-image` and `cartesi/machine-guest-tools` GitHub releases, the `cartesi/tap`
-  Homebrew tap, the npm registry, and the `docker.io/tonistiigi/binfmt` image used to register QEMU.
-  No input can redirect an installation to another host.
+  `cartesi/machine-linux-image`, `cartesi/machine-guest-tools` and `cartesi/genext2fs` GitHub releases,
+  the `cartesi/tap` Homebrew tap, the npm registry, and the `docker.io/tonistiigi/binfmt` image used to
+  register QEMU. No input can redirect an installation to another host.
 - Every downloaded file is checked against a SHA-256 digest: the digest published by the GitHub
-  releases API for the Debian package, and the digests pinned in the emulator release's
-  `dependencies.lock` for the images. A workflow can pin the Debian package itself with
+  releases API for the Debian packages, and the digests pinned in the emulator release's
+  `dependencies.lock` for the images. A workflow can pin the emulator Debian package itself with
   `machine-checksum`. When no digest is available, the action logs the digest it computed and warns
   instead of accepting the file silently. The QEMU image is pinned by digest too, as a fixed
   `tag@sha256:...` reference rather than the floating `:latest` tag, so the same image bytes are

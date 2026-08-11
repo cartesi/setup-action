@@ -1,5 +1,5 @@
 name: "Setup Cartesi"
-description: "Install the Cartesi Machine emulator and the Cartesi CLI on Linux and macOS CI runners"
+description: "Install the Cartesi Machine emulator, xgenext2fs and the Cartesi CLI on Linux and macOS CI runners"
 author: "Cartesi"
 
 branding:
@@ -31,6 +31,15 @@ inputs:
     required: false
     default: ""
 
+  xgenext2fs-version:
+    description: |
+      Version of `xgenext2fs`, the ext2 filesystem generator used to build
+      Cartesi Machine rootfs images, to install.
+      Accepts `latest` (default), an exact version such as `1.5.6` (a leading
+      `v` is allowed), or `none` to skip installing it.
+    required: false
+    default: latest
+
   cli-version:
     description: |
       Version of the Cartesi CLI (`@cartesi/cli`) to install. Accepts an npm
@@ -58,6 +67,8 @@ inputs:
 outputs:
   machine-version:
     description: "Resolved Cartesi Machine emulator version, or empty when not installed."
+  xgenext2fs-version:
+    description: "Resolved xgenext2fs version, or empty when not installed."
   cli-version:
     description: "Resolved Cartesi CLI version, or empty when not installed."
   images-path:

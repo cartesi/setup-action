@@ -24,18 +24,22 @@ export function parseAssetDigest(digest: string | null | undefined): string | un
  * Verifies a downloaded file against an expected digest.
  *
  * When no digest is known the file is not silently accepted: the computed
- * digest is printed so it can be pinned through the `machine-checksum` input.
+ * digest is printed instead, so it can be pinned through `pinInput` when the
+ * download has an input for it.
  */
 export async function verifyChecksum(
     file: string,
     expected: string | undefined,
     description: string,
+    pinInput?: string,
 ): Promise<string> {
     const actual = await sha256File(file);
     if (!expected) {
         core.warning(
-            `no published checksum available for ${description}; downloaded file has SHA-256 ${actual}. ` +
-                "Pin it with the 'machine-checksum' input to make future runs verifiable.",
+            `no published checksum available for ${description}; downloaded file has SHA-256 ${actual}.` +
+                (pinInput
+                    ? ` Pin it with the '${pinInput}' input to make future runs verifiable.`
+                    : ""),
         );
         return actual;
     }

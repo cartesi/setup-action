@@ -33,6 +33,7 @@ jobs:
       - name: Report what was installed
         run: |
           echo "machine-version: ${{ steps.setup.outputs.machine-version }}"
+          echo "xgenext2fs-version: ${{ steps.setup.outputs.xgenext2fs-version }}"
           echo "cli-version: ${{ steps.setup.outputs.cli-version }}"
           echo "images-path: ${{ steps.setup.outputs.images-path }}"
 
@@ -40,6 +41,7 @@ jobs:
         shell: bash
         run: |
           test -n "${{ steps.setup.outputs.machine-version }}"
+          test -n "${{ steps.setup.outputs.xgenext2fs-version }}"
           test -n "${{ steps.setup.outputs.cli-version }}"
           test -n "${{ steps.setup.outputs.images-path }}"
 
@@ -48,6 +50,14 @@ jobs:
 
       - name: CLI is on the PATH
         run: cartesi --version
+
+      - name: xgenext2fs builds an ext2 image
+        shell: bash
+        run: |
+          xgenext2fs --version | grep -q "xgenext2fs ${{ steps.setup.outputs.xgenext2fs-version }}"
+          mkdir -p rootdir && echo hello > rootdir/hello.txt
+          xgenext2fs -f -b 1024 -d rootdir image.ext2
+          test -s image.ext2
 
       - name: Images are installed
         shell: bash
@@ -79,6 +89,7 @@ jobs:
         uses: ./
         with:
           machine-version: ${{ matrix.os == 'macos-latest' && 'latest' || '0.21.0' }}
+          xgenext2fs-version: ${{ matrix.os == 'macos-latest' && 'latest' || 'v1.5.6' }}
           cli-version: 2.0.0-alpha.35
 
       - name: Requested versions were installed
@@ -89,6 +100,8 @@ jobs:
           if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
             test "${{ steps.setup.outputs.machine-version }}" = "0.21.0"
             cartesi-machine --version-json | grep -q '"version": "0.21.0"'
+            test "${{ steps.setup.outputs.xgenext2fs-version }}" = "1.5.6"
+            xgenext2fs --version | grep -q "xgenext2fs 1.5.6"
           fi
 
   no-images:
@@ -100,6 +113,7 @@ jobs:
       - uses: ./
         with:
           machine-images: false
+          xgenext2fs-version: none
           cli-version: none
 
       - name: Emulator works and images were not downloaded
@@ -121,6 +135,7 @@ jobs:
       - uses: ./
         with:
           setup-qemu: false
+          xgenext2fs-version: none
           cli-version: none
 
       - name: QEMU emulators were not registered
@@ -137,14 +152,20 @@ jobs:
         uses: ./
         with:
           machine-version: none
+          xgenext2fs-version: none
 
       - name: Only the CLI was installed
         shell: bash
         run: |
           cartesi --version
           test -z "${{ steps.setup.outputs.machine-version }}"
+          test -z "${{ steps.setup.outputs.xgenext2fs-version }}"
           if command -v cartesi-machine > /dev/null; then
             echo "::error::the emulator was installed despite 'machine-version: none'"
+            exit 1
+          fi
+          if command -v xgenext2fs > /dev/null; then
+            echo "::error::xgenext2fs was installed despite 'xgenext2fs-version: none'"
             exit 1
           fi
 
