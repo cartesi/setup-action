@@ -33,12 +33,9 @@ async function installLinux(
     platform: Platform,
     options: Xgenext2fsOptions,
 ): Promise<string> {
-    // The genext2fs releases are published as pre-releases, so the newest one
-    // has to be looked up in the release list rather than through
-    // `/releases/latest`.
     const release =
         options.version === LATEST
-            ? await gh.getNewestRelease(GENEXT2FS_REPO)
+            ? await gh.getLatestRelease(GENEXT2FS_REPO)
             : await gh.getReleaseByTag(GENEXT2FS_REPO, `v${options.version}`);
 
     const tag = release.tag_name;
