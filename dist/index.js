@@ -23371,25 +23371,6 @@ var GitHubClient = class {
       `no published release found for ${owner}/${repo}`
     );
   }
-  /**
-   * Most recent release of a repository, pre-releases included.
-   *
-   * `/releases/latest` skips pre-releases and answers 404 on a repository
-   * that only publishes them, so the release list is used instead. The API
-   * returns it newest first; drafts are skipped since they have no published
-   * assets to download.
-   */
-  async getNewestRelease({ owner, repo }) {
-    const releases = await this.getJson(
-      `/repos/${owner}/${repo}/releases?per_page=20`,
-      `no releases found for ${owner}/${repo}`
-    );
-    const release = releases.find((candidate) => !candidate.draft);
-    if (!release) {
-      throw new Error(`no published release found for ${owner}/${repo}`);
-    }
-    return release;
-  }
   async getReleaseByTag({ owner, repo }, tag) {
     return this.getJson(
       `/repos/${owner}/${repo}/releases/tags/${encodeURIComponent(tag)}`,
@@ -23814,7 +23795,7 @@ async function installedVersion2() {
   }
 }
 async function installLinux2(gh, platform2, options) {
-  const release = options.version === LATEST ? await gh.getNewestRelease(GENEXT2FS_REPO) : await gh.getReleaseByTag(GENEXT2FS_REPO, `v${options.version}`);
+  const release = options.version === LATEST ? await gh.getLatestRelease(GENEXT2FS_REPO) : await gh.getReleaseByTag(GENEXT2FS_REPO, `v${options.version}`);
   const tag = release.tag_name;
   const version = versionFromTag(tag);
   info(`installing xgenext2fs ${version} (${platform2.arch})`);

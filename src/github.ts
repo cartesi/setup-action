@@ -15,7 +15,6 @@ export interface ReleaseAsset {
 export interface Release {
     tag_name: string;
     assets: ReleaseAsset[];
-    draft?: boolean;
 }
 
 export interface Repo {
@@ -98,26 +97,6 @@ export class GitHubClient {
             `/repos/${owner}/${repo}/releases/latest`,
             `no published release found for ${owner}/${repo}`,
         );
-    }
-
-    /**
-     * Most recent release of a repository, pre-releases included.
-     *
-     * `/releases/latest` skips pre-releases and answers 404 on a repository
-     * that only publishes them, so the release list is used instead. The API
-     * returns it newest first; drafts are skipped since they have no published
-     * assets to download.
-     */
-    async getNewestRelease({ owner, repo }: Repo): Promise<Release> {
-        const releases = await this.getJson<Release[]>(
-            `/repos/${owner}/${repo}/releases?per_page=20`,
-            `no releases found for ${owner}/${repo}`,
-        );
-        const release = releases.find((candidate) => !candidate.draft);
-        if (!release) {
-            throw new Error(`no published release found for ${owner}/${repo}`);
-        }
-        return release;
     }
 
     async getReleaseByTag({ owner, repo }: Repo, tag: string): Promise<Release> {

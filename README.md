@@ -117,12 +117,6 @@ The `cartesi/tap` formulae currently ship bottles for Apple Silicon only. On an 
 Homebrew falls back to building from source, which is slow; the action warns when it detects that
 case.
 
-### `xgenext2fs` releases are pre-releases
-
-The `cartesi/genext2fs` repository publishes every release as a GitHub pre-release, which
-`/releases/latest` ignores. `xgenext2fs-version: latest` therefore resolves through the release
-list, taking the most recent published release — `v1.5.6` at the time of writing.
-
 ### Docker
 
 The Cartesi CLI drives Docker for most of its commands (`cartesi build`, `cartesi run`), and QEMU
