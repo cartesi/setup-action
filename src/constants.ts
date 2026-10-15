@@ -8,8 +8,11 @@
 /** Repository publishing the Cartesi Machine emulator Debian packages. */
 export const EMULATOR_REPO = { owner: "cartesi", repo: "machine-emulator" } as const;
 
-/** Repository publishing the Cartesi Machine kernel image. */
+/** Repository publishing the Cartesi Machine kernel image up to emulator 0.21. */
 export const LINUX_IMAGE_REPO = { owner: "cartesi", repo: "machine-linux-image" } as const;
+
+/** Repository publishing the Cartesi Machine kernel image from emulator 0.22 on. */
+export const LINUX_REPO = { owner: "cartesi", repo: "linux" } as const;
 
 /** Repository publishing the Cartesi Machine rootfs image. */
 export const GUEST_TOOLS_REPO = { owner: "cartesi", repo: "machine-guest-tools" } as const;

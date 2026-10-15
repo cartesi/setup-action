@@ -8,6 +8,7 @@ import {
     KERNEL_IMAGE_NAME,
     LINUX_IMAGE_REPO,
     LINUX_IMAGES_PATH,
+    LINUX_REPO,
     ROOTFS_ASSET,
     ROOTFS_IMAGE_NAME,
 } from "./constants.js";
@@ -19,6 +20,7 @@ import { runPrivileged } from "./system.js";
  * `dependencies.lock` file.
  */
 export interface ImageSpec {
+    kernelRepo: { owner: string; repo: string };
     kernelTag: string;
     kernelFilename: string;
     kernelSha256: string;
@@ -27,6 +29,7 @@ export interface ImageSpec {
 }
 
 const TAG = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
+const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
 const FILENAME = /^[0-9A-Za-z][0-9A-Za-z._-]*$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 
@@ -56,15 +59,37 @@ function required(entries: Map<string, string>, key: string, pattern: RegExp): s
 }
 
 /**
+ * Reads the kernel pin. Emulator 0.22 moved the kernel from
+ * cartesi/machine-linux-image to cartesi/linux and renamed its entries, so
+ * both layouts are recognized to keep older emulator versions installable.
+ */
+function parseKernel(
+    entries: Map<string, string>,
+): Pick<ImageSpec, "kernelRepo" | "kernelTag" | "kernelFilename" | "kernelSha256"> {
+    if (entries.has("LINUX_TAG")) {
+        return {
+            kernelRepo: LINUX_REPO,
+            kernelTag: required(entries, "LINUX_TAG", TAG),
+            kernelFilename: `linux-${required(entries, "LINUX_VERSION", VERSION)}.bin`,
+            kernelSha256: required(entries, "LINUX_SHA256", SHA256),
+        };
+    }
+    return {
+        kernelRepo: LINUX_IMAGE_REPO,
+        kernelTag: required(entries, "MACHINE_LINUX_IMAGE_TAG", TAG),
+        kernelFilename: required(entries, "MACHINE_LINUX_IMAGE_FILENAME", FILENAME),
+        kernelSha256: required(entries, "MACHINE_LINUX_IMAGE_SHA256", SHA256),
+    };
+}
+
+/**
  * Extracts the image pins from a `dependencies.lock` file. Every value is
  * validated, since it is later used to build URLs and filesystem paths.
  */
 export function parseDependenciesLock(contents: string): ImageSpec {
     const entries = parseLockEntries(contents);
     return {
-        kernelTag: required(entries, "MACHINE_LINUX_IMAGE_TAG", TAG),
-        kernelFilename: required(entries, "MACHINE_LINUX_IMAGE_FILENAME", FILENAME),
-        kernelSha256: required(entries, "MACHINE_LINUX_IMAGE_SHA256", SHA256),
+        ...parseKernel(entries),
         rootfsTag: required(entries, "MACHINE_GUEST_TOOLS_TAG", TAG),
         rootfsSha256: required(entries, "MACHINE_GUEST_TOOLS_ROOTFS_SHA256", SHA256),
     };
@@ -111,12 +136,12 @@ export async function installImagesLinux(
 ): Promise<string> {
     const spec = await resolveImageSpec(gh, emulatorTag);
     core.info(
-        `installing Cartesi Machine images: kernel ${spec.kernelTag} (${spec.kernelFilename}), rootfs ${spec.rootfsTag}`,
+        `installing Cartesi Machine images: kernel ${spec.kernelRepo.repo} ${spec.kernelTag} (${spec.kernelFilename}), rootfs ${spec.rootfsTag}`,
     );
 
     const kernel = await fetchImage(
         gh,
-        LINUX_IMAGE_REPO,
+        spec.kernelRepo,
         spec.kernelTag,
         spec.kernelFilename,
         spec.kernelSha256,

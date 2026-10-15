@@ -23218,6 +23218,7 @@ function _getGlobal(key, defaultValue) {
 // src/constants.ts
 var EMULATOR_REPO = { owner: "cartesi", repo: "machine-emulator" };
 var LINUX_IMAGE_REPO = { owner: "cartesi", repo: "machine-linux-image" };
+var LINUX_REPO = { owner: "cartesi", repo: "linux" };
 var GUEST_TOOLS_REPO = { owner: "cartesi", repo: "machine-guest-tools" };
 var GENEXT2FS_REPO = { owner: "cartesi", repo: "genext2fs" };
 var HOMEBREW_TAP = "cartesi/tap";
@@ -23576,6 +23577,7 @@ async function verifyChecksum(file, expected, description, pinInput) {
 // src/images.ts
 import * as path7 from "node:path";
 var TAG = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
+var VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
 var FILENAME = /^[0-9A-Za-z][0-9A-Za-z._-]*$/;
 var SHA2562 = /^[0-9a-f]{64}$/;
 function parseLockEntries(contents) {
@@ -23600,12 +23602,26 @@ function required(entries, key, pattern) {
   }
   return value;
 }
+function parseKernel(entries) {
+  if (entries.has("LINUX_TAG")) {
+    return {
+      kernelRepo: LINUX_REPO,
+      kernelTag: required(entries, "LINUX_TAG", TAG),
+      kernelFilename: `linux-${required(entries, "LINUX_VERSION", VERSION)}.bin`,
+      kernelSha256: required(entries, "LINUX_SHA256", SHA2562)
+    };
+  }
+  return {
+    kernelRepo: LINUX_IMAGE_REPO,
+    kernelTag: required(entries, "MACHINE_LINUX_IMAGE_TAG", TAG),
+    kernelFilename: required(entries, "MACHINE_LINUX_IMAGE_FILENAME", FILENAME),
+    kernelSha256: required(entries, "MACHINE_LINUX_IMAGE_SHA256", SHA2562)
+  };
+}
 function parseDependenciesLock(contents) {
   const entries = parseLockEntries(contents);
   return {
-    kernelTag: required(entries, "MACHINE_LINUX_IMAGE_TAG", TAG),
-    kernelFilename: required(entries, "MACHINE_LINUX_IMAGE_FILENAME", FILENAME),
-    kernelSha256: required(entries, "MACHINE_LINUX_IMAGE_SHA256", SHA2562),
+    ...parseKernel(entries),
     rootfsTag: required(entries, "MACHINE_GUEST_TOOLS_TAG", TAG),
     rootfsSha256: required(entries, "MACHINE_GUEST_TOOLS_ROOTFS_SHA256", SHA2562)
   };
@@ -23629,11 +23645,11 @@ async function fetchImage(gh, repo, tag, assetName, expectedSha256, tempDir) {
 async function installImagesLinux(gh, emulatorTag, tempDir) {
   const spec = await resolveImageSpec(gh, emulatorTag);
   info(
-    `installing Cartesi Machine images: kernel ${spec.kernelTag} (${spec.kernelFilename}), rootfs ${spec.rootfsTag}`
+    `installing Cartesi Machine images: kernel ${spec.kernelRepo.repo} ${spec.kernelTag} (${spec.kernelFilename}), rootfs ${spec.rootfsTag}`
   );
   const kernel = await fetchImage(
     gh,
-    LINUX_IMAGE_REPO,
+    spec.kernelRepo,
     spec.kernelTag,
     spec.kernelFilename,
     spec.kernelSha256,

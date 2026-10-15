@@ -101,7 +101,7 @@ where the images live.
 | | Linux | macOS |
 | --- | --- | --- |
 | Emulator | `machine-emulator_<arch>.deb` from the [machine-emulator releases](https://github.com/cartesi/machine-emulator/releases), installed with `apt-get` so its runtime dependencies (`lua5.4`, `lua-lpeg`, `libslirp0`, `libgomp1`) are resolved | `brew install cartesi/tap/cartesi-machine` from the [`cartesi/tap`](https://github.com/cartesi/homebrew-tap) Homebrew tap |
-| Images | Downloaded from the `machine-linux-image` and `machine-guest-tools` releases pinned in the emulator release's `dependencies.lock`, installed into `/usr/share/cartesi-machine/images` | Pulled in by the `cartesi-machine` formula |
+| Images | Downloaded from the kernel (`linux` from emulator 0.22 on, `machine-linux-image` before) and `machine-guest-tools` releases pinned in the emulator release's `dependencies.lock`, installed into `/usr/share/cartesi-machine/images` | Pulled in by the `cartesi-machine` formula |
 | `xgenext2fs` | `xgenext2fs_<arch>.deb` from the [genext2fs releases](https://github.com/cartesi/genext2fs/releases), installed with `apt-get` so its runtime dependency (`libarchive13`) is resolved | `brew install cartesi/tap/xgenext2fs` |
 | CLI | `@cartesi/cli` from npm, installed into the runner tool cache and added to the `PATH` | same |
 | QEMU | `docker run --privileged docker.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873… --install riscv64` | not installed (skipped) |
@@ -134,7 +134,8 @@ left unable to run RISC-V images.
 ## Security
 
 - The action only ever downloads from a fixed set of hardcoded sources: the `cartesi/machine-emulator`,
-  `cartesi/machine-linux-image`, `cartesi/machine-guest-tools` and `cartesi/genext2fs` GitHub releases,
+  `cartesi/linux`, `cartesi/machine-linux-image`, `cartesi/machine-guest-tools` and `cartesi/genext2fs`
+  GitHub releases,
   the `cartesi/tap` Homebrew tap, the npm registry, and the `docker.io/tonistiigi/binfmt` image used to
   register QEMU. No input can redirect an installation to another host.
 - Every downloaded file is checked against a SHA-256 digest: the digest published by the GitHub
